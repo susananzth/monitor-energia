@@ -35,6 +35,10 @@ constexpr float R_B_OHM = 47.0f;    // resistencia de carga
 constexpr float N_S = 2000.0f;      // relación 100 A : 50 mA
 constexpr float K_CAL = 1.0f;       // factor de calibración (ver docs/calibracion.md)
 constexpr float I_MIN_A = 0.05f;    // umbral de ruido: por debajo se reporta 0
+// Vueltas del conductor por la ventana del TC. Con cargas pequeñas (< 1 A) dar N vueltas
+// multiplica la señal por N; el firmware divide la lectura entre N. Normal: 1.
+constexpr float N_VUELTAS = 1.0f;
+static_assert(N_VUELTAS >= 1.0f, "N_VUELTAS debe ser 1 o más");
 
 // Rango confiable del ADC con atenuación de 11 dB (documentación de Espressif)
 constexpr float ADC_MIN_MV = 150.0f;
