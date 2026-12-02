@@ -11,7 +11,7 @@
 
 namespace {
 
-MedidorCorriente medidor(config::PIN_ADC, {config::R_B_OHM, config::N_S, config::K_CAL, config::I_MIN_A},
+MedidorCorriente medidor(config::PIN_ADC, {config::R_B_OHM, config::N_S, config::K_CAL / config::N_VUELTAS, config::I_MIN_A},
                          config::VENTANA_MS, config::ADC_MIN_MV, config::ADC_MAX_MV);
 ClienteApi api;
 ColaLecturas cola;
@@ -64,6 +64,7 @@ void setup() {
 #ifdef SIM_SOFTWARE
     Serial.println("Plan B: muestras generadas por software (potenciómetro en GPIO35)");
 #endif
+    if (config::N_VUELTAS > 1.0f) Serial.printf("TC con %.0f vueltas: la lectura se divide entre %.0f\n", config::N_VUELTAS, config::N_VUELTAS);
     cargarSecuencia();
     medidor.iniciar();
     api.iniciar();

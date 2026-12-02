@@ -103,6 +103,8 @@ docker compose up -d --build   # base de datos, backend (:8080) y frontend (:300
 
 Publicación en un servidor: [docs/despliegue.md](docs/despliegue.md).
 
+Armado del prototipo real: [docs/montaje.md](docs/montaje.md) · calibración: [docs/calibracion.md](docs/calibracion.md).
+
 ### Frontend
 
 ```bash
