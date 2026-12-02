@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/cliente'
 import { EstadoCarga } from '../componentes/EstadoCarga'
 import { Ayuda, EncabezadoPagina, GuiaPagina } from '../componentes/Ayuda'
@@ -50,7 +50,62 @@ function FormularioSesion({ alCrear }: { alCrear: () => void }) {
   )
 }
 
+const EJEMPLOS = [
+  { nombre: 'Foco 100 W', potencia: 100 },
+  { nombre: 'Plancha 1200 W', potencia: 1200 },
+  { nombre: 'Hervidora 1850 W', potencia: 1850 },
+]
+
+/** Demostración sin hardware: el sistema genera las lecturas y la sesión queda marcada como simulada. */
+function FormularioSimulacion({ alCrear }: { alCrear: (id: number) => void }) {
+  const [ejemplo, setEjemplo] = useState(2)
+  const [duracion, setDuracion] = useState('120')
+  const crear = useMutation({
+    mutationFn: () =>
+      api.simular({
+        dispositivo_id: 1,
+        carga_declarada: EJEMPLOS[ejemplo].nombre,
+        potencia_w: EJEMPLOS[ejemplo].potencia,
+        duracion_s: Number(duracion),
+      }),
+    onSuccess: (s) => alCrear(s.id),
+  })
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    crear.mutate()
+  }
+  return (
+    <form onSubmit={enviar} className="tarjeta grid gap-4 border-violet-200 bg-violet-50 sm:grid-cols-4">
+      <h3 className="font-semibold sm:col-span-4">Simular una medición (demostración)</h3>
+      <p className="text-sm text-violet-900 sm:col-span-4">
+        El sistema genera los datos de un aparato como si el sensor los midiera. <strong>No son mediciones reales</strong>:
+        la sesión queda marcada como <strong>[Simulación]</strong>.
+      </p>
+      <label className="etiqueta sm:col-span-2">
+        Aparato a simular
+        <select className="campo" value={ejemplo} onChange={(e) => setEjemplo(Number(e.target.value))}>
+          {EJEMPLOS.map((x, i) => (
+            <option key={x.nombre} value={i}>{x.nombre}</option>
+          ))}
+        </select>
+      </label>
+      <label className="etiqueta">
+        Duración (segundos)
+        <input className="campo" type="number" min={10} max={600} value={duracion} onChange={(e) => setDuracion(e.target.value)} required />
+      </label>
+      <div className="flex items-end">
+        <button disabled={crear.isPending} className="btn-primario">
+          Crear simulación
+        </button>
+      </div>
+      {crear.error && <span role="alert" className="text-sm text-red-700 sm:col-span-4">{crear.error.message}</span>}
+    </form>
+  )
+}
+
 export function Sesiones() {
+  const navegar = useNavigate()
+  const [mostrarSim, setMostrarSim] = useState(false)
   const cliente = useQueryClient()
   const [mostrarForm, setMostrarForm] = useState(false)
   const lista = useQuery({ queryKey: ['sesiones', 'lista'], queryFn: () => api.listarSesiones(0, 100) })
@@ -65,9 +120,14 @@ export function Sesiones() {
         titulo="Sesiones"
         descripcion="Cada sesión es la medición de un aparato. Aquí las inicias, las terminas y ves todas las anteriores."
         accion={
-          <button onClick={() => setMostrarForm((v) => !v)} className={mostrarForm ? 'btn-secundario' : 'btn-primario'}>
-            {mostrarForm ? 'Cancelar' : '+ Nueva sesión'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setMostrarSim((v) => !v)} className="btn-secundario">
+              {mostrarSim ? 'Cerrar simulación' : 'Simular medición'}
+            </button>
+            <button onClick={() => setMostrarForm((v) => !v)} className={mostrarForm ? 'btn-secundario' : 'btn-primario'}>
+              {mostrarForm ? 'Cancelar' : '+ Nueva sesión'}
+            </button>
+          </div>
         }
       />
       <GuiaPagina
@@ -79,6 +139,14 @@ export function Sesiones() {
           <>Cuando termines, pulsa <strong>Finalizar</strong>. Solo puede haber una sesión activa por medidor.</>,
         ]}
       />
+      {mostrarSim && (
+        <FormularioSimulacion
+          alCrear={(id) => {
+            cliente.invalidateQueries({ queryKey: ['sesiones'] })
+            navegar(`/sesiones/${id}`)
+          }}
+        />
+      )}
       {mostrarForm && (
         <FormularioSesion
           alCrear={() => {
@@ -106,6 +174,7 @@ export function Sesiones() {
                   <td className="whitespace-nowrap text-slate-500">{formatoFecha(s.inicio)}</td>
                   <td>
                     <Link className="enlace" to={`/sesiones/${s.id}`}>{s.carga_declarada}</Link>
+                    {s.simulada && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">simulada</span>}
                     {s.activa && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">● midiendo</span>}
                   </td>
                   <td>{formatoDuracion(duracionSesion(s.inicio, s.fin))}</td>

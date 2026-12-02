@@ -6,6 +6,7 @@ const sesion = (p: Partial<Sesion>): Sesion => ({
   id: 1,
   dispositivo_id: 1,
   carga_declarada: 'Foco',
+  simulada: false,
   v_ref: 220,
   factor_potencia_supuesto: 1,
   inicio: '2026-01-01T00:00:00Z',

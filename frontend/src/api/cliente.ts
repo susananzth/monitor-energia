@@ -4,6 +4,7 @@ import type {
   Lectura,
   LoginRespuesta,
   NuevaSesion,
+  NuevaSimulacion,
   NuevoUsuario,
   Pagina,
   Sesion,
@@ -93,6 +94,7 @@ export const api = {
     pedir<Lectura[]>(`/sesiones/${id}/lecturas${desde ? `?desde=${encodeURIComponent(desde)}` : ''}`),
   ultima: (id: number) => pedir<Lectura>(`/sesiones/${id}/ultima`),
   crearSesion: (datos: NuevaSesion) => pedir<unknown>('/sesiones', json('POST', datos)),
+  simular: (datos: NuevaSimulacion) => pedir<{ id: number }>('/sesiones/simular', json('POST', datos)),
   finalizar: (id: number) => pedir<unknown>(`/sesiones/${id}/finalizar`, json('PATCH')),
   validacion: (id: number) => pedir<Validacion>(`/sesiones/${id}/validacion`),
   agregarReferencia: (id: number, i_pinza: number) =>

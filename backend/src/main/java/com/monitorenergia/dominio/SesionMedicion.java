@@ -29,6 +29,9 @@ public class SesionMedicion {
 
     private String notas;
 
+    @Column(nullable = false)
+    private boolean simulada;
+
     protected SesionMedicion() {}
 
     public SesionMedicion(Long dispositivoId, String cargaDeclarada, double vRef,
@@ -39,6 +42,15 @@ public class SesionMedicion {
         this.factorPotenciaSupuesto = factorPotenciaSupuesto;
         this.inicio = inicio;
         this.notas = notas;
+    }
+
+    /** Sesión de demostración: sus lecturas las genera el sistema, no el sensor. */
+    public static SesionMedicion simulada(Long dispositivoId, String cargaDeclarada, double vRef,
+                                          double factorPotencia, Instant inicio, Instant fin, String notas) {
+        SesionMedicion s = new SesionMedicion(dispositivoId, cargaDeclarada, vRef, factorPotencia, inicio, notas);
+        s.simulada = true;
+        s.fin = fin;
+        return s;
     }
 
     public boolean estaActiva() { return fin == null; }
@@ -52,4 +64,5 @@ public class SesionMedicion {
     public Instant getInicio() { return inicio; }
     public Instant getFin() { return fin; }
     public String getNotas() { return notas; }
+    public boolean isSimulada() { return simulada; }
 }

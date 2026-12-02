@@ -38,6 +38,14 @@ public class SesionController {
                 req.notas()));
     }
 
+    /** Demostración sin hardware: crea una sesión terminada, marcada como simulada. */
+    @PostMapping("/simular")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SesionResponse simular(@Valid @RequestBody SimulacionRequest req) {
+        return SesionResponse.de(sesiones.simular(req.dispositivoId(), req.cargaDeclarada(), req.potenciaW(),
+                req.duracionS(), req.vRef() != null ? req.vRef() : V_REF_DEFECTO));
+    }
+
     @PatchMapping("/{id}/finalizar")
     public SesionResponse finalizar(@PathVariable Long id) {
         return SesionResponse.de(sesiones.finalizar(id));

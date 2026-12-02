@@ -210,4 +210,46 @@ class ApiIntegracionTest {
     void sesionInexistente_devuelve404() throws Exception {
         mvc.perform(get("/api/v1/sesiones/999999")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void simulacion_creaSesionTerminadaYMarcada_sinOcuparLaActiva() throws Exception {
+        Dispositivo d = registrarDispositivo();
+        String cuerpo = mvc.perform(post("/api/v1/sesiones/simular")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dispositivo_id\":" + d.id() + ",\"carga_declarada\":\"Hervidora 1850 W\","
+                                + "\"potencia_w\":1850,\"duracion_s\":120}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.simulada", is(true)))
+                .andExpect(jsonPath("$.activa", is(false)))
+                .andExpect(jsonPath("$.carga_declarada", containsString("[Simulación] Hervidora 1850 W")))
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(cuerpo).get("id").asLong();
+
+        mvc.perform(get("/api/v1/sesiones/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulada", is(true)))
+                .andExpect(jsonPath("$.n_lecturas", is(24)))
+                .andExpect(jsonPath("$.i_rms_max", cerca(8.4, 0.4)))
+                .andExpect(jsonPath("$.porcentaje_perdida", is(0.0)));
+
+        // No bloquea al dispositivo real: puede iniciar su propia sesión.
+        iniciarSesion(d.id());
+    }
+
+    @Test
+    void simulacion_conPotenciaFueraDeRango_devuelve400() throws Exception {
+        Dispositivo d = registrarDispositivo();
+        mvc.perform(post("/api/v1/sesiones/simular")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dispositivo_id\":" + d.id() + ",\"carga_declarada\":\"x\","
+                                + "\"potencia_w\":99999,\"duracion_s\":120}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void sesionReal_noEstaMarcadaComoSimulada() throws Exception {
+        Dispositivo d = registrarDispositivo();
+        long id = iniciarSesion(d.id());
+        mvc.perform(get("/api/v1/sesiones/" + id)).andExpect(jsonPath("$.simulada", is(false)));
+    }
 }

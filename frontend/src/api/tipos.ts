@@ -8,6 +8,8 @@ export interface Sesion {
   inicio: string
   fin: string | null
   activa: boolean
+  /** true = sesión de demostración: los datos los genera el sistema, no el sensor. */
+  simulada: boolean
   n_lecturas: number
   i_rms_promedio: number
   i_rms_max: number
@@ -39,6 +41,13 @@ export interface NuevaSesion {
   v_ref?: number
   factor_potencia_supuesto?: number
   notas?: string
+}
+
+export interface NuevaSimulacion {
+  dispositivo_id: number
+  carga_declarada: string
+  potencia_w: number
+  duracion_s: number
 }
 
 export interface Referencia {

@@ -37,24 +37,33 @@ public final class Dtos {
             @DecimalMin(value = "0.0", inclusive = false) @DecimalMax("1.0") Double factorPotenciaSupuesto,
             @Size(max = 1000) String notas) {}
 
+    /** Pide una sesión de demostración: el sistema genera las lecturas de una carga de {@code potenciaW}. */
+    public record SimulacionRequest(
+            @NotNull Long dispositivoId,
+            @NotBlank @Size(max = 150) String cargaDeclarada,
+            @NotNull @DecimalMin("1.0") @DecimalMax("3500.0") Double potenciaW,
+            @NotNull @jakarta.validation.constraints.Min(10) @jakarta.validation.constraints.Max(600) Integer duracionS,
+            @DecimalMin(value = "0.0", inclusive = false) Double vRef) {}
+
     public record SesionResponse(Long id, Long dispositivoId, String cargaDeclarada, double vRef,
                                  double factorPotenciaSupuesto, Instant inicio, Instant fin, String notas,
-                                 boolean activa) {
+                                 boolean activa, boolean simulada) {
         static SesionResponse de(SesionMedicion s) {
             return new SesionResponse(s.getId(), s.getDispositivoId(), s.getCargaDeclarada(), s.getVRef(),
-                    s.getFactorPotenciaSupuesto(), s.getInicio(), s.getFin(), s.getNotas(), s.estaActiva());
+                    s.getFactorPotenciaSupuesto(), s.getInicio(), s.getFin(), s.getNotas(), s.estaActiva(),
+                    s.isSimulada());
         }
     }
 
     /** Resumen de sesión. i_rms es medido; energia_estimada_kwh es estimada (V_ref y FP supuestos). */
     public record SesionResumenResponse(Long id, Long dispositivoId, String cargaDeclarada, double vRef,
                                         double factorPotenciaSupuesto, Instant inicio, Instant fin,
-                                        boolean activa, long nLecturas, double iRmsPromedio, double iRmsMax,
-                                        double energiaEstimadaKwh, double porcentajePerdida) {
+                                        boolean activa, boolean simulada, long nLecturas, double iRmsPromedio,
+                                        double iRmsMax, double energiaEstimadaKwh, double porcentajePerdida) {
         static SesionResumenResponse de(SesionService.Resumen r) {
             SesionMedicion s = r.sesion();
             return new SesionResumenResponse(s.getId(), s.getDispositivoId(), s.getCargaDeclarada(), s.getVRef(),
-                    s.getFactorPotenciaSupuesto(), s.getInicio(), s.getFin(), s.estaActiva(), r.nLecturas(),
+                    s.getFactorPotenciaSupuesto(), s.getInicio(), s.getFin(), s.estaActiva(), s.isSimulada(), r.nLecturas(),
                     r.iRmsPromedio(), r.iRmsMax(), r.energiaKwh(), r.porcentajePerdida());
         }
     }

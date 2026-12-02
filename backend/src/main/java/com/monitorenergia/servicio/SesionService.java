@@ -5,6 +5,8 @@ import com.monitorenergia.dominio.SesionMedicion;
 import com.monitorenergia.repositorio.LecturaRepository;
 import com.monitorenergia.repositorio.SesionRepository;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Random;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +41,39 @@ public class SesionService {
                     throw new ConflictoException("El dispositivo ya tiene una sesión activa (id " + s.getId() + ")");
                 });
         return sesiones.save(new SesionMedicion(dispositivoId, carga, vRef, factorPotencia, reloj.instant(), notas));
+    }
+
+    /** Prefijo que acompaña a toda sesión simulada, para que se vea en cualquier pantalla. */
+    public static final String PREFIJO_SIMULACION = "[Simulación] ";
+    private static final double INTERVALO_SIMULADO_S = 5.0;
+
+    /**
+     * Crea una sesión ya terminada con lecturas generadas por el sistema (demostración sin hardware).
+     * Queda marcada como simulada y no ocupa la sesión activa del dispositivo.
+     */
+    @Transactional
+    public SesionMedicion simular(Long dispositivoId, String carga, double potenciaW, int duracionS, double vRef) {
+        dispositivos.obtener(dispositivoId);
+        Instant fin = reloj.instant();
+        Instant inicio = fin.minusSeconds(duracionS);
+        SesionMedicion sesion = sesiones.save(SesionMedicion.simulada(dispositivoId,
+                PREFIJO_SIMULACION + carga, vRef, 1.0, inicio, fin,
+                "Datos generados por el sistema; no vienen del sensor."));
+        double iNominal = potenciaW / vRef;
+        int n = Math.max(1, (int) (duracionS / INTERVALO_SIMULADO_S));
+        Random azar = new Random(duracionS * 31L + Math.round(potenciaW));
+        double acumulada = 0;
+        for (int k = 0; k < n; k++) {
+            // Arranque suave (la resistencia se calienta) y una variación de ±2 %, como un sensor real.
+            double arranque = Math.min(1.0, 0.5 + 0.25 * k);
+            double iRms = iNominal * arranque * (1 + (azar.nextDouble() - 0.5) * 0.04);
+            double p = CalculoEnergia.potenciaEstimada(vRef, 1.0, iRms);
+            acumulada += CalculoEnergia.incrementoKwh(p, INTERVALO_SIMULADO_S);
+            Instant momento = inicio.plusMillis((long) (k * INTERVALO_SIMULADO_S * 1000));
+            lecturas.save(new Lectura(sesion.getId(), momento, momento, iRms, p,
+                    INTERVALO_SIMULADO_S, acumulada, k + 1L));
+        }
+        return sesion;
     }
 
     @Transactional

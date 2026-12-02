@@ -31,6 +31,11 @@ export function DetalleSesion() {
             </div>
             <button type="button" onClick={() => api.descargarCsv(id).catch((e: Error) => alert(e.message))} className="btn-primario" title="Descarga todas las lecturas para abrirlas en Excel">⬇ Descargar datos (CSV)</button>
           </div>
+          {s.simulada && (
+            <p role="note" className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+              <strong>Esto es una simulación.</strong> Los datos los genera el sistema para la demostración; no vienen del sensor.
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-4">
             <Tarjeta tipo="medido" tono="corriente" ayuda="irms" titulo="Corriente promedio" valor={formatoCorriente(s.i_rms_promedio)} />
             <Tarjeta tipo="medido" tono="corriente" titulo="Corriente máxima" valor={formatoCorriente(s.i_rms_max)} />
@@ -41,7 +46,7 @@ export function DetalleSesion() {
           <section className="tarjeta">
             <h3 className="font-semibold">Corriente durante la medición</h3>
             <p className="mb-3 text-sm text-slate-500">El eje horizontal es el tiempo desde que empezó la sesión.</p>
-            <GraficaIrms series={[{ nombre: 'Irms (medido)', color: colorSerie(0), puntos: aPuntos(lecturas.data ?? []) }]} />
+            <GraficaIrms series={[{ nombre: s.simulada ? 'Irms (simulado)' : 'Irms (medido)', color: colorSerie(0), puntos: aPuntos(lecturas.data ?? []) }]} />
           </section>
         </>
       )}
