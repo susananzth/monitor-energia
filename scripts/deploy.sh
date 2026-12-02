@@ -15,7 +15,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --
 docker image prune -f >/dev/null
 
 for _ in $(seq 1 40); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:${BACKEND_PORT:-8011}/api/v1/sesiones?tamano=1"; then
+  # Basta con que responda (401 sin token también cuenta): las rutas de datos exigen login.
+  codigo=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${BACKEND_PORT:-8011}/api/v1/sesiones?tamano=1" || true)
+  if [ "${codigo:-000}" -ge 200 ] && [ "${codigo:-000}" -lt 500 ]; then
     echo "Backend en línea."
     exit 0
   fi
